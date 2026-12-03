@@ -35,9 +35,23 @@
 
           <div id="dropdownMenuGestor" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-40">
             <div class="px-4 py-1.5 border-b border-slate-100">
-              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Cadastros & Painel TV</p>
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Gestão & Painel TV</p>
             </div>
 
+            <!-- Opção: Financeiro -->
+            <button type="button" id="btnAbrirFinanceiro" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-emerald-50/70 hover:text-[#0B2C4D] flex items-center gap-3 transition">
+              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </span>
+              <div>
+                <span class="font-bold text-[#0B2C4D] block leading-tight">Financeiro</span>
+                <span class="text-[11px] text-slate-400">Atendimentos particulares</span>
+              </div>
+            </button>
+
+            <!-- Opção: Cadastro de Convênios -->
             <button type="button" id="btnAbrirCadastroConvenio" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-teal-50 hover:text-[#0B2C4D] flex items-center gap-3 transition">
               <span class="w-8 h-8 rounded-lg bg-teal-50 text-[#1EB5A6] flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -274,6 +288,99 @@
     </div>
   </main>
 
+  <!-- MODAL: FINANCEIRO (ATENDIMENTOS PARTICULARES) -->
+  <div id="modalFinanceiro" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl overflow-hidden max-h-[92vh] flex flex-col">
+      
+      <!-- Cabeçalho do Modal Financeiro -->
+      <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-slate-50 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-lg shrink-0">
+            R$
+          </div>
+          <div>
+            <h3 class="text-base md:text-lg font-extrabold text-[#0B2C4D]">Financeiro — Atendimentos Particulares</h3>
+            <p class="text-xs text-slate-500">Controle de consultas particulares com dados cadastrais do paciente e médico responsável</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-end sm:self-center">
+          <button type="button" id="btnExportarExcelFinanceiro" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5">
+            <span>📊</span>
+            <span>Exportar Excel</span>
+          </button>
+
+          <button type="button" id="btnFecharModalFinanceiro" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Corpo Rolável do Financeiro -->
+      <div class="p-6 overflow-y-auto space-y-5">
+
+        <!-- Filtros + Resumo Financeiro -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- Filtros -->
+          <div class="lg:col-span-5 flex flex-col sm:flex-row gap-2.5">
+            <div class="sm:w-44">
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Período (Mês)</label>
+              <input type="month" id="filtroMesFinanceiro" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white outline-none focus:ring-2 focus:ring-[#1EB5A6]">
+            </div>
+            <div class="flex-grow">
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Buscar Paciente / CPF / Médico</label>
+              <input type="text" id="buscaFinanceiro" placeholder="Digite nome, CPF ou médico..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#1EB5A6]">
+            </div>
+          </div>
+
+          <!-- 3 KPIs Financeiros -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Particulares no Mês</span>
+              <strong id="finKpiQtd" class="text-xl font-extrabold text-[#0B2C4D] mt-0.5 block">0</strong>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Total Recebido (Pago)</span>
+              <strong id="finKpiRecebido" class="text-xl font-extrabold text-emerald-700 mt-0.5 block">R$ 0,00</strong>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 block">Total Pendente</span>
+              <strong id="finKpiPendente" class="text-xl font-extrabold text-amber-800 mt-0.5 block">R$ 0,00</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela de Atendimentos Particulares -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4">Data / Hora</th>
+                  <th class="py-3 px-4">Dados do Paciente</th>
+                  <th class="py-3 px-4">Médico Responsável</th>
+                  <th class="py-3 px-4">Status Clínica</th>
+                  <th class="py-3 px-4">Valor (R$)</th>
+                  <th class="py-3 px-4">Pagamento</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaFinanceiroParticular" class="divide-y divide-slate-100 text-sm bg-white">
+                <tr>
+                  <td colspan="6" class="py-8 text-center text-xs text-slate-400">Carregando atendimentos particulares...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CADASTRO DE CONVÊNIOS MÉDICOS -->
   <div id="modalCadastroConvenio" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
@@ -374,11 +481,14 @@
     let logoBase64Atual = "";
     let todosAtendimentosClinica = [];
     let registrosFiltradosAtual = [];
+    let registrosParticularesAtual = [];
     let conveniosClinica = [];
+    let mapaMedicosClinica = {};
 
     const agora = new Date();
     const mesAtualStr = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
     document.getElementById('filtroMes').value = mesAtualStr;
+    document.getElementById('filtroMesFinanceiro').value = mesAtualStr;
 
     // --- CONTROLE MENU SUPERIOR (3 LINHAS) DO GESTOR ---
     const btnMenuGestor = document.getElementById('btnMenuGestor');
@@ -394,6 +504,242 @@
       if (!containerMenuGestor.contains(e.target)) {
         dropdownMenuGestor.classList.add('hidden');
       }
+    });
+
+    // --- AMBIENTE FINANCEIRO (ATENDIMENTOS PARTICULARES) ---
+    const modalFinanceiro = document.getElementById('modalFinanceiro');
+
+    function formatarMoedaBR(valor) {
+      const num = Number(valor) || 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatarDataBR(dataStr) {
+      if (!dataStr) return "N/I";
+      if (dataStr.includes('-')) {
+        const p = dataStr.split('-');
+        if (p.length === 3) return `${p[2]}/${p[1]}/${p[0]}`;
+      }
+      return dataStr;
+    }
+
+    document.getElementById('btnAbrirFinanceiro').addEventListener('click', () => {
+      dropdownMenuGestor.classList.add('hidden');
+      document.getElementById('filtroMesFinanceiro').value = document.getElementById('filtroMes').value || mesAtualStr;
+      renderizarFinanceiroParticular();
+      modalFinanceiro.classList.remove('hidden');
+    });
+
+    document.getElementById('btnFecharModalFinanceiro').addEventListener('click', () => {
+      modalFinanceiro.classList.add('hidden');
+    });
+
+    modalFinanceiro.addEventListener('click', (e) => {
+      if (e.target === modalFinanceiro) {
+        modalFinanceiro.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('filtroMesFinanceiro').addEventListener('change', renderizarFinanceiroParticular);
+    document.getElementById('buscaFinanceiro').addEventListener('input', renderizarFinanceiroParticular);
+
+    function renderizarFinanceiroParticular() {
+      const mesSel = document.getElementById('filtroMesFinanceiro').value;
+      const termo = document.getElementById('buscaFinanceiro').value.trim().toLowerCase();
+
+      const particulares = todosAtendimentosClinica.filter(item => {
+        const isParticular = (item.tipo || '').toLowerCase() === 'particular';
+        if (!isParticular) return false;
+
+        const mesItem = item.mesAno || (item.dataAtendimento || '').substring(0, 7);
+        if (mesSel && mesItem !== mesSel) return false;
+
+        if (termo) {
+          const nomePac = (item.pacienteNome || '').toLowerCase();
+          const cpfPac = (item.pacienteCpf || '').toLowerCase();
+          const nomeMed = (item.medicoNome || '').toLowerCase();
+          return nomePac.includes(termo) || cpfPac.includes(termo) || nomeMed.includes(termo);
+        }
+
+        return true;
+      });
+
+      particulares.sort((a, b) => {
+        const dtA = `${a.dataAtendimento || ''} ${a.horaAtendimento || ''}`;
+        const dtB = `${b.dataAtendimento || ''} ${b.horaAtendimento || ''}`;
+        return dtB.localeCompare(dtA);
+      });
+
+      registrosParticularesAtual = [];
+      let totalRecebido = 0;
+      let totalPendente = 0;
+
+      const tbody = document.getElementById('tabelaFinanceiroParticular');
+
+      if (particulares.length === 0) {
+        document.getElementById('finKpiQtd').textContent = "0";
+        document.getElementById('finKpiRecebido').textContent = "R$ 0,00";
+        document.getElementById('finKpiPendente').textContent = "R$ 0,00";
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-xs text-slate-400">
+              Nenhum atendimento particular encontrado neste período.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = particulares.map(item => {
+        const dataFmt = formatarDataBR(item.dataAtendimento);
+        const horaFmt = item.horaAtendimento || '--:--';
+
+        const cpfPac = item.pacienteCpf || 'Não informado';
+        const nascPac = formatarDataBR(item.pacienteNascimento || item.dataNascimento);
+        const telPac = item.pacienteTelefone || item.telefone || '';
+        const endPac = item.pacienteEndereco || item.endereco || 'Endereço não informado';
+
+        const infoMed = item.medicoId ? mapaMedicosClinica[item.medicoId] : null;
+        const nomeMed = item.medicoNome || infoMed?.nome || 'Médico não informado';
+        const registroMed = item.medicoRegistroConselho || infoMed?.registroConselho || '';
+
+        const valorNum = typeof item.valorConsulta === 'number' ? item.valorConsulta : (parseFloat(item.valorConsulta) || 0);
+        const statusPag = item.statusPagamento === 'pago' ? 'pago' : 'pendente';
+
+        if (statusPag === 'pago') {
+          totalRecebido += valorNum;
+        } else {
+          totalPendente += valorNum;
+        }
+
+        const isFinalizado = item.status === 'finalizado' || item.status === 'concluido';
+        const badgeClinica = isFinalizado
+          ? `<span class="inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-teal-100 text-[#0B2C4D]">Finalizado</span>`
+          : `<span class="inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">${item.status || 'Aguardando'}</span>`;
+
+        registrosParticularesAtual.push({
+          data: `${dataFmt} ${horaFmt}`,
+          paciente: item.pacienteNome || 'Paciente',
+          cpf: cpfPac,
+          nascimento: nascPac,
+          telefone: telPac || 'N/I',
+          endereco: endPac,
+          medico: nomeMed,
+          registroConselho: registroMed || 'N/I',
+          statusClinica: isFinalizado ? 'Finalizado' : (item.status || 'Aguardando'),
+          valor: valorNum,
+          statusPagamento: statusPag === 'pago' ? 'Pago' : 'Pendente'
+        });
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition align-top">
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <strong class="text-slate-800 block text-xs">${dataFmt}</strong>
+              <span class="text-[11px] text-slate-400">Chegada: ${horaFmt}</span>
+            </td>
+
+            <td class="py-3.5 px-4 min-w-[230px]">
+              <strong class="text-slate-900 font-bold block">${item.pacienteNome || 'Paciente'}</strong>
+              <span class="text-xs text-slate-600 block mt-0.5">CPF: <strong>${cpfPac}</strong> • Nasc.: ${nascPac}</span>
+              ${telPac ? `<span class="text-xs text-slate-600 block">Tel.: ${telPac}</span>` : ''}
+              <span class="text-[11px] text-slate-500 block mt-0.5">${endPac}</span>
+            </td>
+
+            <td class="py-3.5 px-4 min-w-[180px]">
+              <strong class="text-[#0B2C4D] font-bold block">${nomeMed}</strong>
+              ${registroMed
+                ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[#0B2C4D] text-[11px] font-bold">${registroMed}</span>`
+                : `<span class="text-[11px] text-slate-400 block">Conselho não informado</span>`
+              }
+            </td>
+
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              ${badgeClinica}
+            </td>
+
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-1">
+                <span class="text-xs font-bold text-slate-400">R$</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value="${valorNum > 0 ? valorNum.toFixed(2) : ''}"
+                  placeholder="0,00"
+                  onchange="atualizarFinanceiroAtendimento('${item.id}', 'valor', this.value)"
+                  class="w-24 px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#1EB5A6]"
+                >
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <select
+                onchange="atualizarFinanceiroAtendimento('${item.id}', 'status', this.value)"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold border outline-none cursor-pointer ${
+                  statusPag === 'pago'
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                    : 'bg-amber-50 border-amber-300 text-amber-800'
+                }"
+              >
+                <option value="pendente" ${statusPag === 'pendente' ? 'selected' : ''}>⏳ Pendente</option>
+                <option value="pago" ${statusPag === 'pago' ? 'selected' : ''}>✅ Pago</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('finKpiQtd').textContent = particulares.length;
+      document.getElementById('finKpiRecebido').textContent = formatarMoedaBR(totalRecebido);
+      document.getElementById('finKpiPendente').textContent = formatarMoedaBR(totalPendente);
+    }
+
+    window.atualizarFinanceiroAtendimento = async (atendimentoId, campo, valor) => {
+      try {
+        if (campo === 'valor') {
+          const num = parseFloat(valor) || 0;
+          await updateDoc(doc(db, "atendimentos", atendimentoId), {
+            valorConsulta: num
+          });
+        } else if (campo === 'status') {
+          await updateDoc(doc(db, "atendimentos", atendimentoId), {
+            statusPagamento: valor
+          });
+        }
+      } catch (err) {
+        alert("Erro ao atualizar informação financeira: " + err.message);
+      }
+    };
+
+    document.getElementById('btnExportarExcelFinanceiro').addEventListener('click', () => {
+      if (registrosParticularesAtual.length === 0) {
+        alert("Não há atendimentos particulares neste período para exportar.");
+        return;
+      }
+
+      const dados = registrosParticularesAtual.map(r => ({
+        "Data / Hora": r.data,
+        "Paciente": r.paciente,
+        "CPF": r.cpf,
+        "Nascimento": r.nascimento,
+        "Telefone": r.telefone,
+        "Endereço": r.endereco,
+        "Médico Responsável": r.medico,
+        "Registro Conselho": r.registroConselho,
+        "Status Atendimento": r.statusClinica,
+        "Valor (R$)": r.valor,
+        "Status Pagamento": r.statusPagamento
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(dados);
+      ws['!cols'] = [
+        { wch: 18 }, { wch: 28 }, { wch: 16 }, { wch: 14 }, { wch: 16 },
+        { wch: 34 }, { wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 18 }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Particular_Financeiro");
+      XLSX.writeFile(wb, `financeiro-particular-${document.getElementById('filtroMesFinanceiro').value}.xlsx`);
     });
 
     // --- LINK DO PAINEL TV (SALA DE ESPERA) ---
@@ -890,6 +1236,19 @@
       XLSX.writeFile(pastaTrabalho, `relatorio-atendimentos-${document.getElementById('filtroMes').value}.xlsx`);
     });
 
+    function escutarUsuariosClinica(clinicaId) {
+      const qUsers = query(collection(db, "usuarios"), where("clinicaId", "==", clinicaId));
+      onSnapshot(qUsers, (snapshot) => {
+        mapaMedicosClinica = {};
+        snapshot.forEach(docSnap => {
+          mapaMedicosClinica[docSnap.id] = docSnap.data();
+        });
+        if (!modalFinanceiro.classList.contains('hidden')) {
+          renderizarFinanceiroParticular();
+        }
+      });
+    }
+
     function iniciarSincronizacaoTempoReal(clinicaId) {
       const q = query(collection(db, "atendimentos"), where("clinicaId", "==", clinicaId));
       onSnapshot(q, (snapshot) => {
@@ -898,6 +1257,9 @@
           todosAtendimentosClinica.push({ id: docSnap.id, ...docSnap.data() });
         });
         renderizarRelatorioMensal();
+        if (!modalFinanceiro.classList.contains('hidden')) {
+          renderizarFinanceiroParticular();
+        }
       });
     }
 
@@ -936,6 +1298,7 @@
         logoBase64Atual = clinicaAtual.logoBase64 || "";
         atualizarPreviewLogo(logoBase64Atual);
 
+        escutarUsuariosClinica(clinicaAtual.id);
         iniciarSincronizacaoTempoReal(clinicaAtual.id);
         escutarConveniosClinica(clinicaAtual.id);
       }
