@@ -116,7 +116,7 @@
             <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-2xl">🩺</div>
             <h3 class="text-lg font-bold text-[#0B2C4D]">Nenhum paciente em atendimento</h3>
             <p class="text-sm text-slate-500 max-w-md mx-auto">
-              Selecione um paciente na <strong>Fila de Espera</strong> ao lado e clique em <strong>Atender Paciente</strong> para iniciar a consulta e chamar no painel da TV.
+              Use <strong>Chamar Paciente</strong> na fila ao lado para exibir o nome no painel da TV da recepção, e clique em <strong>Atender Paciente</strong> para abrir o prontuário.
             </p>
           </div>
 
@@ -563,14 +563,66 @@
               </span>
             </div>
 
-            <button type="button" onclick="iniciarAtendimento('${item.id}')" class="w-full py-2 bg-[#0B2C4D] hover:bg-[#13406d] text-white text-xs font-bold rounded-lg transition">
-              ${isSelecionado ? 'Em Atendimento Atual' : 'Atender Paciente'}
-            </button>
+            <!-- Dois botões: Chamar Paciente (TV) e Atender Paciente (Prontuário) -->
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnChamarFila_${item.id}" onclick="chamarPacienteNaTV('${item.id}')" class="py-2 px-2.5 bg-[#1EB5A6] hover:bg-[#17998c] text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 shadow-xs">
+                <span>📢</span>
+                <span>Chamar Paciente</span>
+              </button>
+
+              <button type="button" onclick="iniciarAtendimento('${item.id}')" class="py-2 px-2.5 bg-[#0B2C4D] hover:bg-[#13406d] text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
+                <span>🩺</span>
+                <span>${isSelecionado ? 'Em Atendimento' : 'Atender Paciente'}</span>
+              </button>
+            </div>
           </div>
         `;
       }).join('');
     }
 
+    // Botão 1 da Fila: Chama o paciente imediatamente no painel de chamadas da TV (sala de espera)
+    window.chamarPacienteNaTV = async (atendimentoId) => {
+      const item = filaAtendimentos.find(x => x.id === atendimentoId);
+      if (!item) return;
+
+      const btn = document.getElementById(`btnChamarFila_${atendimentoId}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span>⏳</span><span>Chamando...</span>`;
+      }
+
+      const horaChamada = item.horaAtendimentoMedico || obterHoraAtualFormatada();
+
+      try {
+        await updateDoc(doc(db, "atendimentos", atendimentoId), {
+          status: "em_atendimento",
+          horaAtendimentoMedico: horaChamada,
+          consultorioNome: medicoConsultorio || "Consultório",
+          medicoNome: medicoNome || item.medicoNome || "Médico(a)",
+          chamadoEm: serverTimestamp(),
+          chamadoEmMs: Date.now()
+        });
+
+        if (btn) {
+          btn.innerHTML = `<span>✅</span><span>Chamado na TV!</span>`;
+          setTimeout(() => {
+            const btnAtualizado = document.getElementById(`btnChamarFila_${atendimentoId}`);
+            if (btnAtualizado) {
+              btnAtualizado.innerHTML = `<span>📢</span><span>Chamar Paciente</span>`;
+              btnAtualizado.disabled = false;
+            }
+          }, 2200);
+        }
+      } catch (err) {
+        alert("Erro ao chamar paciente na TV: " + err.message);
+        if (btn) {
+          btn.innerHTML = `<span>📢</span><span>Chamar Paciente</span>`;
+          btn.disabled = false;
+        }
+      }
+    };
+
+    // Botão 2 da Fila: Abre o prontuário do paciente para iniciar o atendimento clínico
     window.iniciarAtendimento = async (atendimentoId) => {
       const item = filaAtendimentos.find(x => x.id === atendimentoId);
       if (!item) return;
@@ -583,7 +635,9 @@
           status: "em_atendimento",
           horaAtendimentoMedico: horaInicioConsulta,
           consultorioNome: medicoConsultorio || "Consultório",
-          chamadoEm: serverTimestamp()
+          medicoNome: medicoNome || item.medicoNome || "Médico(a)",
+          chamadoEm: serverTimestamp(),
+          chamadoEmMs: Date.now()
         });
       } catch (err) {
         console.error("Erro ao atualizar status:", err);
@@ -608,7 +662,7 @@
       renderizarFila();
     };
 
-    // Botão Chamar Novamente na TV
+    // Botão Chamar Novamente na TV dentro do prontuário aberto
     document.getElementById('btnChamarNovamenteTV').addEventListener('click', async () => {
       if (!atendimentoSelecionado) return;
       const btn = document.getElementById('btnChamarNovamenteTV');
@@ -617,7 +671,9 @@
       try {
         await updateDoc(doc(db, "atendimentos", atendimentoSelecionado.id), {
           consultorioNome: medicoConsultorio || "Consultório",
-          chamadoEm: serverTimestamp()
+          medicoNome: medicoNome || atendimentoSelecionado.medicoNome || "Médico(a)",
+          chamadoEm: serverTimestamp(),
+          chamadoEmMs: Date.now()
         });
         btn.innerHTML = `<span>✅</span><span>Chamado na TV!</span>`;
         setTimeout(() => {
