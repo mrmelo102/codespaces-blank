@@ -3,326 +3,345 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel de Chamadas - VitaeSys TV</title>
+  <title>Painel de Chamadas - VitaeSys</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @keyframes pulsoChamada {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(30, 181, 166, 0.55); }
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(30, 181, 166, 0.5); }
       50% { transform: scale(1.015); box-shadow: 0 0 0 18px rgba(30, 181, 166, 0); }
     }
     .animar-chamada {
-      animation: pulsoChamada 1.6s ease-in-out 3;
+      animation: pulsoChamada 1.2s ease-in-out 3;
     }
   </style>
 </head>
-<body class="bg-[#071D34] text-white min-h-screen flex flex-col justify-between overflow-hidden select-none">
+<body class="bg-[#071D34] text-white min-h-screen flex flex-col justify-between select-none overflow-x-hidden">
 
-  <!-- Cabeçalho Institucional -->
-  <header class="bg-[#0B2C4D] border-b border-slate-700/70 px-8 py-4 flex justify-between items-center shadow-lg">
+  <!-- TOPO: IDENTIDADE DA CLÍNICA + RELÓGIO -->
+  <header class="bg-[#0B2C4D] border-b border-white/10 px-6 md:px-10 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-lg">
     <div class="flex items-center gap-4">
-      <img id="tvLogoClinica" src="" alt="Logo Clínica" class="hidden h-14 w-14 object-contain rounded-xl bg-white p-1 shadow">
+      <img id="tvLogoClinica" src="" alt="Logo" class="hidden h-14 w-14 object-contain rounded-xl bg-white p-1 shadow">
       <div>
-        <div class="flex items-center gap-3">
-          <h1 id="tvNomeClinica" class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Painel de Atendimento</h1>
-          <span id="statusConexaoTV" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Ao Vivo
-          </span>
-        </div>
-        <p class="text-xs text-teal-300 font-semibold uppercase tracking-widest mt-0.5">Acompanhe sua chamada no painel</p>
+        <h1 id="tvNomeClinica" class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Painel de Atendimento</h1>
+        <p class="text-xs md:text-sm text-teal-300 font-medium">Acompanhe sua chamada no painel abaixo</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-6">
-      <!-- Botão para ativar/testar áudio -->
-      <button id="btnAtivarAudio" type="button" class="px-4 py-2.5 rounded-xl bg-[#1EB5A6] hover:bg-[#17998c] text-[#071D34] font-extrabold text-xs md:text-sm shadow transition flex items-center gap-2">
-        <span id="iconeAudio">🔇</span>
+    <div class="flex items-center gap-4">
+      <!-- Botão para ativar som no navegador -->
+      <button id="btnAtivarAudio" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition flex items-center gap-2">
+        <span>🔊</span>
         <span id="textoAudio">Ativar Som & Voz</span>
       </button>
 
-      <!-- Relógio ao Vivo -->
-      <div class="text-right border-l border-slate-700 pl-6">
-        <div id="tvRelogio" class="text-3xl md:text-4xl font-extrabold text-white tabular-nums leading-none">--:--</div>
-        <div id="tvData" class="text-xs text-slate-300 font-medium mt-1 capitalize">--</div>
+      <div class="text-right">
+        <div id="relogioHora" class="text-2xl md:text-3xl font-extrabold text-white tracking-wider leading-none">--:--:--</div>
+        <div id="relogioData" class="text-xs text-slate-300 mt-1 capitalize">--</div>
       </div>
     </div>
   </header>
 
-  <!-- Área Principal: Chamada Atual (Esquerda) + Últimas Chamadas (Direita) -->
-  <main class="flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 md:p-8">
+  <!-- ÁREA CENTRAL: CHAMADA PRINCIPAL + ÚLTIMAS CHAMADAS -->
+  <main class="flex-grow p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
 
-    <!-- COLUNA ESQUERDA: PACIENTE CHAMADO AGORA -->
-    <section id="cardChamadaPrincipal" class="lg:col-span-8 bg-gradient-to-br from-[#0B2C4D] to-[#0F3A63] border-2 border-[#1EB5A6]/60 rounded-3xl p-8 md:p-12 flex flex-col justify-between shadow-2xl relative overflow-hidden">
+    <!-- DESTAQUE: PACIENTE CHAMADO AGORA (8 colunas) -->
+    <section id="cardChamadaPrincipal" class="lg:col-span-8 bg-gradient-to-br from-[#0E365E] to-[#09233E] border-2 border-[#1EB5A6]/60 rounded-3xl p-8 md:p-12 flex flex-col justify-between shadow-2xl relative overflow-hidden">
       <div class="flex items-center justify-between">
-        <span class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#1EB5A6]/20 border border-[#1EB5A6] text-[#2DD4BF] text-sm md:text-base font-extrabold uppercase tracking-wider">
-          <span class="w-3 h-3 rounded-full bg-[#2DD4BF] animate-ping"></span>
+        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#1EB5A6]/20 border border-[#1EB5A6] text-[#2DD4BF] text-sm md:text-base font-extrabold uppercase tracking-widest">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#2DD4BF] animate-ping"></span>
           Chamada Atual
         </span>
-        <span id="tvHoraChamada" class="text-lg md:text-xl font-bold text-slate-300">--:--</span>
+        <span id="tvHoraChamada" class="text-sm md:text-base font-bold text-slate-300"></span>
       </div>
 
-      <!-- Nome do Paciente em Destaque Gigante -->
-      <div class="my-auto py-8 text-center">
-        <p class="text-sm md:text-lg uppercase tracking-[0.25em] text-teal-300/90 font-bold mb-3">Paciente</p>
-        <h2 id="tvPacienteAtual" class="text-4xl sm:text-6xl md:text-7xl font-black text-white tracking-tight leading-tight break-words">
-          Aguardando Chamada...
-        </h2>
-      </div>
-
-      <!-- Destino: Consultório / Profissional -->
-      <div class="bg-[#071D34]/80 border border-slate-700/80 rounded-2xl p-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div class="text-center sm:text-left">
-          <span class="text-xs uppercase tracking-widest text-slate-400 font-bold block">Dirija-se ao</span>
-          <strong id="tvSalaAtual" class="text-2xl md:text-4xl font-extrabold text-[#2DD4BF]">Consultório</strong>
+      <div class="my-auto py-8 text-center space-y-6">
+        <div>
+          <span class="text-xs md:text-sm uppercase tracking-[0.25em] text-slate-300 font-bold block mb-2">Paciente</span>
+          <h2 id="tvPacienteAtual" class="text-4xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight break-words">
+            Aguardando chamada...
+          </h2>
         </div>
 
-        <div class="text-center sm:text-right">
-          <span class="text-xs uppercase tracking-widest text-slate-400 font-bold block">Profissional</span>
-          <strong id="tvMedicoAtual" class="text-xl md:text-2xl font-bold text-white">---</strong>
-        </div>
-      </div>
-    </section>
+        <div class="pt-4 border-t border-white/10 max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <span class="text-xs uppercase tracking-widest text-teal-300 font-bold block">Dirija-se ao</span>
+            <strong id="tvConsultorioAtual" class="text-2xl md:text-3xl font-extrabold text-white mt-1 block">---</strong>
+          </div>
 
-    <!-- COLUNA DIREITA: HISTÓRICO DE ÚLTIMAS CHAMADAS -->
-    <aside class="lg:col-span-4 bg-[#0B2C4D]/90 border border-slate-700/70 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
-      <div>
-        <div class="border-b border-slate-700 pb-4 mb-4 flex items-center justify-between">
-          <h3 class="text-lg font-extrabold uppercase tracking-wider text-teal-300">Últimas Chamadas</h3>
-          <span class="text-xs text-slate-400">Hoje</span>
-        </div>
-
-        <div id="listaUltimasChamadas" class="space-y-3.5">
-          <div class="p-4 rounded-2xl bg-[#071D34]/60 border border-slate-800 text-center text-slate-400 text-sm">
-            Nenhuma chamada registrada hoje.
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <span class="text-xs uppercase tracking-widest text-teal-300 font-bold block">Profissional</span>
+            <strong id="tvMedicoAtual" class="text-xl md:text-2xl font-bold text-white mt-1 block truncate">---</strong>
           </div>
         </div>
       </div>
 
-      <div class="pt-4 border-t border-slate-700/60 text-center text-xs text-slate-400">
-        Powered by <strong class="text-white">Vitae</strong><strong class="text-[#1EB5A6]">Sys</strong>
+      <div class="text-center text-xs text-slate-400">
+        Por favor, apresente-se imediatamente ao consultório indicado.
+      </div>
+    </section>
+
+    <!-- HISTÓRICO: ÚLTIMAS CHAMADAS (4 colunas) -->
+    <aside class="lg:col-span-4 bg-[#0B2C4D]/90 border border-white/10 rounded-3xl p-6 md:p-7 flex flex-col shadow-xl">
+      <div class="border-b border-white/10 pb-4 mb-5 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg md:text-xl font-extrabold text-white">Últimas Chamadas</h3>
+          <p class="text-xs text-slate-400">Histórico recente do dia</p>
+        </div>
+        <span class="text-xl">📋</span>
+      </div>
+
+      <div id="listaUltimasChamadas" class="space-y-3.5 flex-grow overflow-y-auto">
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-sm text-slate-400">
+          Nenhuma chamada realizada ainda.
+        </div>
       </div>
     </aside>
 
   </main>
 
+  <!-- RODAPÉ -->
+  <footer class="bg-[#061729] border-t border-white/10 px-6 py-3 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400">
+    <div>
+      Powered by <strong class="text-white">Vitae</strong><strong class="text-[#1EB5A6]">Sys</strong> • Painel Inteligente de Sala de Espera
+    </div>
+    <div id="statusConexaoTV" class="font-semibold text-teal-400">
+      Conectando ao servidor...
+    </div>
+  </footer>
+
   <script type="module">
     import { db } from './js/firebase-config.js';
-    import { doc, getDoc, collection, query, where, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { doc, getDoc, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const params = new URLSearchParams(window.location.search);
+    const clinicaId = params.get('clinica') || sessionStorage.getItem('vitaesys_clinica_id');
 
     let audioLiberado = false;
-    let ultimaChaveChamada = null;
-    let primeiraCarga = true;
+    let ultimaChamadaIdTimestamp = null;
 
-    function obterDataLocalISO() {
+    // --- RELÓGIO EM TEMPO REAL ---
+    function atualizarRelogio() {
       const agora = new Date();
-      const ano = agora.getFullYear();
-      const mes = String(agora.getMonth() + 1).padStart(2, '0');
-      const dia = String(agora.getDate()).padStart(2, '0');
+      document.getElementById('relogioHora').textContent = agora.toLocaleTimeString('pt-BR');
+      document.getElementById('relogioData').textContent = agora.toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+    setInterval(atualizarRelogio, 1000);
+    atualizarRelogio();
+
+    // --- DATA LOCAL NO FORMATO YYYY-MM-DD ---
+    function obterDataLocalISO() {
+      const d = new Date();
+      const ano = d.getFullYear();
+      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      const dia = String(d.getDate()).padStart(2, '0');
       return `${ano}-${mes}-${dia}`;
     }
 
-    function atualizarRelogio() {
-      const agora = new Date();
-      document.getElementById('tvRelogio').textContent = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      document.getElementById('tvData').textContent = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-    }
-    atualizarRelogio();
-    setInterval(atualizarRelogio, 1000);
+    // --- ÁUDIO (CAMPAINHA + VOZ) ---
+    document.getElementById('btnAtivarAudio').addEventListener('click', () => {
+      audioLiberado = true;
+      tocarCampainha();
+      const btn = document.getElementById('btnAtivarAudio');
+      btn.classList.remove('bg-amber-500/20', 'border-amber-400/40', 'text-amber-200');
+      btn.classList.add('bg-emerald-500/20', 'border-emerald-400/40', 'text-emerald-200');
+      document.getElementById('textoAudio').textContent = "Som & Voz Ativos";
+    });
 
     function tocarCampainha() {
-      if (!audioLiberado) return;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         const ctx = new AudioCtx();
+        const notas = [587.33, 880.00]; // Ré5 -> Lá5 (Ding-Dong)
 
-        const tocarNota = (freq, inicio, duracao) => {
+        notas.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + inicio);
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + inicio);
-          gain.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + inicio + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + inicio + duracao);
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.35);
+
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.35);
+          gain.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + idx * 0.35 + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.35 + 0.65);
+
           osc.connect(gain);
           gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + inicio);
-          osc.stop(ctx.currentTime + inicio + duracao);
-        };
 
-        tocarNota(659.25, 0, 0.55);    // Mi
-        tocarNota(523.25, 0.45, 0.85); // Dó
+          osc.start(ctx.currentTime + idx * 0.35);
+          osc.stop(ctx.currentTime + idx * 0.35 + 0.7);
+        });
       } catch (e) {
-        console.warn("Áudio bloqueado pelo navegador:", e);
+        console.warn("Áudio bloqueado pelo navegador até interação:", e);
       }
     }
 
-    function anunciarPorVoz(paciente, sala, medico) {
+    function anunciarPorVoz(paciente, consultorio) {
       if (!audioLiberado || !('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const destino = sala || medico || "consultório";
-        const fala = new SpeechSynthesisUtterance(`Paciente ${paciente}, favor comparecer ao ${destino}.`);
+        const fala = new SpeechSynthesisUtterance(`Paciente ${paciente}, favor comparecer ao ${consultorio}`);
         fala.lang = 'pt-BR';
         fala.rate = 0.95;
-        setTimeout(() => window.speechSynthesis.speak(fala), 950);
+        setTimeout(() => window.speechSynthesis.speak(fala), 850);
       } catch (e) {
-        console.warn("Voz indisponível:", e);
+        console.warn(e);
       }
     }
 
-    document.getElementById('btnAtivarAudio').addEventListener('click', () => {
-      audioLiberado = !audioLiberado;
-      const btn = document.getElementById('btnAtivarAudio');
-      const icone = document.getElementById('iconeAudio');
-      const texto = document.getElementById('textoAudio');
-
-      if (audioLiberado) {
-        icone.textContent = "🔊";
-        texto.textContent = "Som & Voz Ativos";
-        btn.classList.remove('bg-[#1EB5A6]', 'text-[#071D34]');
-        btn.classList.add('bg-emerald-500', 'text-white');
-        tocarCampainha();
-      } else {
-        icone.textContent = "🔇";
-        texto.textContent = "Ativar Som & Voz";
-        btn.classList.remove('bg-emerald-500', 'text-white');
-        btn.classList.add('bg-[#1EB5A6]', 'text-[#071D34]');
+    function extrairTimestampChamada(item) {
+      if (typeof item.chamadoEmMs === 'number' && item.chamadoEmMs > 0) {
+        return item.chamadoEmMs;
       }
-    });
-
-    function obterTimestampChamada(item) {
       if (item.chamadoEm && typeof item.chamadoEm.toMillis === 'function') {
         return item.chamadoEm.toMillis();
       }
-      if (typeof item.chamadoEmMs === 'number') {
-        return item.chamadoEmMs;
-      }
-      if (item.horaAtendimentoMedico) {
-        const [h, m] = item.horaAtendimentoMedico.split(':').map(Number);
-        if (!isNaN(h) && !isNaN(m)) {
-          const d = new Date();
-          d.setHours(h, m, 0, 0);
-          return d.getTime();
-        }
+      if (item.chamadoEm && typeof item.chamadoEm.seconds === 'number') {
+        return item.chamadoEm.seconds * 1000;
       }
       return 0;
     }
 
-    async function inicializarTV() {
-      const params = new URLSearchParams(window.location.search);
-      let clinicaId = params.get('clinica') || sessionStorage.getItem('vitaesys_clinica_id');
-      const codigo = params.get('codigo');
-
-      if (!clinicaId && codigo) {
-        const qCod = query(collection(db, "clinicas"), where("codigoAcesso", "==", codigo.toUpperCase()));
-        const snapCod = await getDocs(qCod);
-        if (!snapCod.empty) {
-          clinicaId = snapCod.docs[0].id;
-        }
-      }
-
+    // --- CARREGAR IDENTIDADE DA CLÍNICA ---
+    async function carregarClinica() {
       if (!clinicaId) {
-        document.getElementById('tvNomeClinica').textContent = "Clínica não identificada";
-        document.getElementById('tvPacienteAtual').textContent = "Abra este painel pelo menu do Gestor";
+        document.getElementById('statusConexaoTV').textContent = "⚠️ ID da clínica não informado na URL (?clinica=...)";
+        document.getElementById('statusConexaoTV').className = "font-semibold text-amber-400";
         return;
       }
 
-      const cSnap = await getDoc(doc(db, "clinicas", clinicaId));
-      if (cSnap.exists()) {
-        const cData = cSnap.data();
-        document.getElementById('tvNomeClinica').textContent = cData.nomeFantasia || "Painel de Atendimento";
-        if (cData.logoBase64) {
-          const logoEl = document.getElementById('tvLogoClinica');
-          logoEl.src = cData.logoBase64;
-          logoEl.classList.remove('hidden');
+      try {
+        const snap = await getDoc(doc(db, "clinicas", clinicaId));
+        if (snap.exists()) {
+          const dados = snap.data();
+          document.getElementById('tvNomeClinica').textContent = dados.nomeFantasia || "Painel de Atendimento";
+          if (dados.logoBase64) {
+            const img = document.getElementById('tvLogoClinica');
+            img.src = dados.logoBase64;
+            img.classList.remove('hidden');
+          }
         }
+      } catch (err) {
+        console.warn("Aviso ao ler dados da clínica:", err.message);
       }
-
-      const qAtend = query(collection(db, "atendimentos"), where("clinicaId", "==", clinicaId));
-
-      onSnapshot(
-        qAtend,
-        { includeMetadataChanges: true },
-        (snapshot) => {
-          const hojeLocal = obterDataLocalISO();
-          const chamados = [];
-
-          snapshot.forEach(docSnap => {
-            const d = docSnap.data();
-            const isHoje = !d.dataAtendimento || d.dataAtendimento === hojeLocal;
-            const statusChamado = d.status === 'em_atendimento' || d.status === 'finalizado';
-            const ts = obterTimestampChamada(d);
-
-            if (isHoje && statusChamado && ts > 0) {
-              chamados.push({ id: docSnap.id, _ts: ts, ...d });
-            }
-          });
-
-          chamados.sort((a, b) => b._ts - a._ts);
-
-          if (chamados.length === 0) {
-            document.getElementById('tvPacienteAtual').textContent = "Aguardando Chamada...";
-            document.getElementById('tvSalaAtual').textContent = "Consultório";
-            document.getElementById('tvMedicoAtual').textContent = "---";
-            document.getElementById('tvHoraChamada').textContent = "--:--";
-            primeiraCarga = false;
-            return;
-          }
-
-          const atual = chamados[0];
-          const chaveAtual = `${atual.id}_${atual._ts}`;
-
-          document.getElementById('tvPacienteAtual').textContent = atual.pacienteNome || "Paciente";
-          document.getElementById('tvSalaAtual').textContent = atual.consultorioNome || "Consultório";
-          document.getElementById('tvMedicoAtual').textContent = atual.medicoNome || "Médico(a)";
-          document.getElementById('tvHoraChamada').textContent = atual.horaAtendimentoMedico || "--:--";
-
-          if (!primeiraCarga && chaveAtual !== ultimaChaveChamada) {
-            const card = document.getElementById('cardChamadaPrincipal');
-            card.classList.remove('animar-chamada');
-            void card.offsetWidth;
-            card.classList.add('animar-chamada');
-
-            tocarCampainha();
-            anunciarPorVoz(atual.pacienteNome, atual.consultorioNome, atual.medicoNome);
-          }
-
-          ultimaChaveChamada = chaveAtual;
-          primeiraCarga = false;
-
-          const anteriores = chamados.slice(1, 5);
-          const listaEl = document.getElementById('listaUltimasChamadas');
-
-          if (anteriores.length === 0) {
-            listaEl.innerHTML = `
-              <div class="p-4 rounded-2xl bg-[#071D34]/60 border border-slate-800 text-center text-slate-400 text-sm">
-                Nenhuma chamada anterior hoje.
-              </div>
-            `;
-          } else {
-            listaEl.innerHTML = anteriores.map(item => `
-              <div class="p-4 rounded-2xl bg-[#071D34]/80 border border-slate-700/70 flex justify-between items-center gap-3">
-                <div class="min-w-0">
-                  <p class="font-extrabold text-base md:text-lg text-white truncate">${item.pacienteNome || 'Paciente'}</p>
-                  <p class="text-xs text-teal-300 font-semibold truncate">${item.consultorioNome || 'Consultório'} • ${item.medicoNome || ''}</p>
-                </div>
-                <span class="text-sm font-bold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg shrink-0">
-                  ${item.horaAtendimentoMedico || '--:--'}
-                </span>
-              </div>
-            `).join('');
-          }
-        },
-        (error) => {
-          console.error("Erro na sincronização em tempo real da TV:", error);
-          const badge = document.getElementById('statusConexaoTV');
-          badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/20 border border-red-400/50 text-red-200 text-[11px] font-bold";
-          badge.innerHTML = `⚠️ Erro de permissão no Firestore`;
-        }
-      );
     }
 
-    inicializarTV();
+    // --- ESCUTAR CHAMADAS EM TEMPO REAL ---
+    function iniciarMonitorChamadas() {
+      if (!clinicaId) return;
+
+      const q = query(
+        collection(db, "atendimentos"),
+        where("clinicaId", "==", clinicaId)
+      );
+
+      onSnapshot(q, (snapshot) => {
+        document.getElementById('statusConexaoTV').textContent = "🟢 Conectado em tempo real";
+        document.getElementById('statusConexaoTV').className = "font-semibold text-emerald-400";
+
+        const hojeISO = obterDataLocalISO();
+        const chamadas = [];
+
+        snapshot.forEach(docSnap => {
+          const dados = docSnap.data();
+          const tsChamada = extrairTimestampChamada(dados);
+          const isHoje = dados.dataAtendimento === hojeISO;
+          const foiChamadoRecentemente = tsChamada > 0 && (Date.now() - tsChamada) < 12 * 60 * 60 * 1000;
+
+          if ((isHoje || foiChamadoRecentemente) && (tsChamada > 0 || dados.status === 'em_atendimento')) {
+            chamadas.push({
+              id: docSnap.id,
+              ...dados,
+              _ts: tsChamada || 1
+            });
+          }
+        });
+
+        // Ordena da chamada mais recente para a mais antiga
+        chamadas.sort((a, b) => b._ts - a._ts);
+
+        if (chamadas.length === 0) {
+          document.getElementById('tvPacienteAtual').textContent = "Aguardando chamada...";
+          document.getElementById('tvConsultorioAtual').textContent = "---";
+          document.getElementById('tvMedicoAtual').textContent = "---";
+          document.getElementById('tvHoraChamada').textContent = "";
+          document.getElementById('listaUltimasChamadas').innerHTML = `
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-sm text-slate-400">
+              Nenhuma chamada realizada ainda.
+            </div>
+          `;
+          return;
+        }
+
+        const atual = chamadas[0];
+        const consultorio = atual.consultorioNome || "Consultório";
+        const medico = atual.medicoNome || "Médico(a)";
+        const horaChamadaStr = atual._ts > 1
+          ? new Date(atual._ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          : (atual.horaAtendimentoMedico || "");
+
+        document.getElementById('tvPacienteAtual').textContent = atual.pacienteNome || "Paciente";
+        document.getElementById('tvConsultorioAtual').textContent = consultorio;
+        document.getElementById('tvMedicoAtual').textContent = medico;
+        document.getElementById('tvHoraChamada').textContent = horaChamadaStr ? `Chamado às ${horaChamadaStr}` : "";
+
+        // Dispara animação + som sempre que houver uma nova chamada ou rechamada
+        const chaveChamada = `${atual.id}_${atual._ts}`;
+        if (ultimaChamadaIdTimestamp !== chaveChamada) {
+          ultimaChamadaIdTimestamp = chaveChamada;
+
+          const card = document.getElementById('cardChamadaPrincipal');
+          card.classList.remove('animar-chamada');
+          void card.offsetWidth;
+          card.classList.add('animar-chamada');
+
+          if (audioLiberado) {
+            tocarCampainha();
+            anunciarPorVoz(atual.pacienteNome, consultorio);
+          }
+        }
+
+        // Renderiza histórico (as próximas 5 chamadas anteriores)
+        const historico = chamadas.slice(1, 6);
+        const containerHist = document.getElementById('listaUltimasChamadas');
+
+        if (historico.length === 0) {
+          containerHist.innerHTML = `
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-xs text-slate-400">
+              Esta é a primeira chamada do dia.
+            </div>
+          `;
+        } else {
+          containerHist.innerHTML = historico.map(item => {
+            const hStr = item._ts > 1
+              ? new Date(item._ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+              : (item.horaAtendimentoMedico || "--:--");
+
+            return `
+              <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex justify-between items-center gap-3">
+                <div class="min-w-0">
+                  <strong class="text-white font-bold text-base block truncate">${item.pacienteNome}</strong>
+                  <span class="text-xs text-teal-300 font-semibold block">${item.consultorioNome || 'Consultório'} • ${item.medicoNome || ''}</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold text-slate-200 shrink-0">
+                  ${hStr}
+                </span>
+              </div>
+            `;
+          }).join('');
+        }
+      }, (err) => {
+        console.error("Erro no listener do Firestore TV:", err);
+        document.getElementById('statusConexaoTV').textContent = "❌ Erro de permissão no Firestore (verifique as regras)";
+        document.getElementById('statusConexaoTV').className = "font-semibold text-red-400";
+      });
+    }
+
+    carregarClinica();
+    iniciarMonitorChamadas();
   </script>
 </body>
 </html>
