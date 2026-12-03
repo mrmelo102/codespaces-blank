@@ -745,8 +745,7 @@
     // --- LINK DO PAINEL TV (SALA DE ESPERA) ---
     function obterUrlPainelTV() {
       if (!clinicaAtual?.id) return "";
-      const baseUrl = window.location.href.replace(/\/admin\/relatorios\.html.*$/, '');
-      return `${baseUrl}/tv.html?clinica=${encodeURIComponent(clinicaAtual.id)}`;
+      return `${window.location.origin}/tv.html?clinica=${encodeURIComponent(clinicaAtual.id)}`;
     }
 
     document.getElementById('btnAbrirPainelTV').addEventListener('click', () => {
