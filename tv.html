@@ -111,13 +111,14 @@
 
   <script type="module">
     import { db } from './js/firebase-config.js';
-    import { doc, getDoc, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { doc, getDoc, getDocs, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const params = new URLSearchParams(window.location.search);
     const clinicaId = params.get('clinica') || sessionStorage.getItem('vitaesys_clinica_id');
 
     let audioLiberado = false;
-    let ultimaChamadaIdTimestamp = null;
+    let ultimaChamadaChave = null;
+    let primeiraCargaConcluida = false;
 
     // --- RELÓGIO EM TEMPO REAL ---
     function atualizarRelogio() {
@@ -156,7 +157,7 @@
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         const ctx = new AudioCtx();
-        const notas = [587.33, 880.00]; // Ré5 -> Lá5 (Ding-Dong)
+        const notas = [587.33, 880.00];
 
         notas.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
@@ -175,7 +176,7 @@
           osc.stop(ctx.currentTime + idx * 0.35 + 0.7);
         });
       } catch (e) {
-        console.warn("Áudio bloqueado pelo navegador até interação:", e);
+        console.warn("Áudio aguardando interação:", e);
       }
     }
 
@@ -229,70 +230,63 @@
       }
     }
 
-    // --- ESCUTAR CHAMADAS EM TEMPO REAL ---
-    function iniciarMonitorChamadas() {
-      if (!clinicaId) return;
+    // --- PROCESSAR E ATUALIZAR A TELA DA TV ---
+    function processarSnapshotChamadas(snapshot) {
+      document.getElementById('statusConexaoTV').textContent = "🟢 Sincronizado ao vivo";
+      document.getElementById('statusConexaoTV').className = "font-semibold text-emerald-400";
 
-      const q = query(
-        collection(db, "atendimentos"),
-        where("clinicaId", "==", clinicaId)
-      );
+      const hojeISO = obterDataLocalISO();
+      const chamadas = [];
 
-      onSnapshot(q, (snapshot) => {
-        document.getElementById('statusConexaoTV').textContent = "🟢 Conectado em tempo real";
-        document.getElementById('statusConexaoTV').className = "font-semibold text-emerald-400";
+      snapshot.forEach(docSnap => {
+        const dados = docSnap.data();
+        const tsChamada = extrairTimestampChamada(dados);
+        const isHoje = dados.dataAtendimento === hojeISO;
+        const foiChamadoRecentemente = tsChamada > 0 && (Date.now() - tsChamada) < 12 * 60 * 60 * 1000;
 
-        const hojeISO = obterDataLocalISO();
-        const chamadas = [];
-
-        snapshot.forEach(docSnap => {
-          const dados = docSnap.data();
-          const tsChamada = extrairTimestampChamada(dados);
-          const isHoje = dados.dataAtendimento === hojeISO;
-          const foiChamadoRecentemente = tsChamada > 0 && (Date.now() - tsChamada) < 12 * 60 * 60 * 1000;
-
-          if ((isHoje || foiChamadoRecentemente) && (tsChamada > 0 || dados.status === 'em_atendimento')) {
-            chamadas.push({
-              id: docSnap.id,
-              ...dados,
-              _ts: tsChamada || 1
-            });
-          }
-        });
-
-        // Ordena da chamada mais recente para a mais antiga
-        chamadas.sort((a, b) => b._ts - a._ts);
-
-        if (chamadas.length === 0) {
-          document.getElementById('tvPacienteAtual').textContent = "Aguardando chamada...";
-          document.getElementById('tvConsultorioAtual').textContent = "---";
-          document.getElementById('tvMedicoAtual').textContent = "---";
-          document.getElementById('tvHoraChamada').textContent = "";
-          document.getElementById('listaUltimasChamadas').innerHTML = `
-            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-sm text-slate-400">
-              Nenhuma chamada realizada ainda.
-            </div>
-          `;
-          return;
+        if ((isHoje || foiChamadoRecentemente) && (tsChamada > 0 || dados.status === 'em_atendimento')) {
+          chamadas.push({
+            id: docSnap.id,
+            ...dados,
+            _ts: tsChamada || 1
+          });
         }
+      });
 
-        const atual = chamadas[0];
-        const consultorio = atual.consultorioNome || "Consultório";
-        const medico = atual.medicoNome || "Médico(a)";
-        const horaChamadaStr = atual._ts > 1
-          ? new Date(atual._ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-          : (atual.horaAtendimentoMedico || "");
+      chamadas.sort((a, b) => b._ts - a._ts);
 
-        document.getElementById('tvPacienteAtual').textContent = atual.pacienteNome || "Paciente";
-        document.getElementById('tvConsultorioAtual').textContent = consultorio;
-        document.getElementById('tvMedicoAtual').textContent = medico;
-        document.getElementById('tvHoraChamada').textContent = horaChamadaStr ? `Chamado às ${horaChamadaStr}` : "";
+      if (chamadas.length === 0) {
+        document.getElementById('tvPacienteAtual').textContent = "Aguardando chamada...";
+        document.getElementById('tvConsultorioAtual').textContent = "---";
+        document.getElementById('tvMedicoAtual').textContent = "---";
+        document.getElementById('tvHoraChamada').textContent = "";
+        document.getElementById('listaUltimasChamadas').innerHTML = `
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-sm text-slate-400">
+            Nenhuma chamada realizada ainda.
+          </div>
+        `;
+        primeiraCargaConcluida = true;
+        return;
+      }
 
-        // Dispara animação + som sempre que houver uma nova chamada ou rechamada
-        const chaveChamada = `${atual.id}_${atual._ts}`;
-        if (ultimaChamadaIdTimestamp !== chaveChamada) {
-          ultimaChamadaIdTimestamp = chaveChamada;
+      const atual = chamadas[0];
+      const consultorio = atual.consultorioNome || "Consultório";
+      const medico = atual.medicoNome || "Médico(a)";
+      const horaChamadaStr = atual._ts > 1
+        ? new Date(atual._ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        : (atual.horaAtendimentoMedico || "");
 
+      document.getElementById('tvPacienteAtual').textContent = atual.pacienteNome || "Paciente";
+      document.getElementById('tvConsultorioAtual').textContent = consultorio;
+      document.getElementById('tvMedicoAtual').textContent = medico;
+      document.getElementById('tvHoraChamada').textContent = horaChamadaStr ? `Chamado às ${horaChamadaStr}` : "";
+
+      const chaveChamada = `${atual.id}_${atual._ts}_${atual.consultorioNome || ''}`;
+      if (ultimaChamadaChave !== chaveChamada) {
+        const houveMudancaAposAbrir = primeiraCargaConcluida;
+        ultimaChamadaChave = chaveChamada;
+
+        if (houveMudancaAposAbrir) {
           const card = document.getElementById('cardChamadaPrincipal');
           card.classList.remove('animar-chamada');
           void card.offsetWidth;
@@ -303,41 +297,70 @@
             anunciarPorVoz(atual.pacienteNome, consultorio);
           }
         }
+      }
+      primeiraCargaConcluida = true;
 
-        // Renderiza histórico (as próximas 5 chamadas anteriores)
-        const historico = chamadas.slice(1, 6);
-        const containerHist = document.getElementById('listaUltimasChamadas');
+      // Renderiza histórico (as próximas 5 chamadas anteriores)
+      const historico = chamadas.slice(1, 6);
+      const containerHist = document.getElementById('listaUltimasChamadas');
 
-        if (historico.length === 0) {
-          containerHist.innerHTML = `
-            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-xs text-slate-400">
-              Esta é a primeira chamada do dia.
+      if (historico.length === 0) {
+        containerHist.innerHTML = `
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-xs text-slate-400">
+            Esta é a primeira chamada do dia.
+          </div>
+        `;
+      } else {
+        containerHist.innerHTML = historico.map(item => {
+          const hStr = item._ts > 1
+            ? new Date(item._ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            : (item.horaAtendimentoMedico || "--:--");
+
+          return `
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex justify-between items-center gap-3">
+              <div class="min-w-0">
+                <strong class="text-white font-bold text-base block truncate">${item.pacienteNome}</strong>
+                <span class="text-xs text-teal-300 font-semibold block">${item.consultorioNome || 'Consultório'} • ${item.medicoNome || ''}</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold text-slate-200 shrink-0">
+                ${hStr}
+              </span>
             </div>
           `;
-        } else {
-          containerHist.innerHTML = historico.map(item => {
-            const hStr = item._ts > 1
-              ? new Date(item._ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-              : (item.horaAtendimentoMedico || "--:--");
+        }).join('');
+      }
+    }
 
-            return `
-              <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex justify-between items-center gap-3">
-                <div class="min-w-0">
-                  <strong class="text-white font-bold text-base block truncate">${item.pacienteNome}</strong>
-                  <span class="text-xs text-teal-300 font-semibold block">${item.consultorioNome || 'Consultório'} • ${item.medicoNome || ''}</span>
-                </div>
-                <span class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold text-slate-200 shrink-0">
-                  ${hStr}
-                </span>
-              </div>
-            `;
-          }).join('');
-        }
+    // --- MONITORAMENTO DUPLO: REALTIME + POLLING DE SEGURANÇA (2.5s) ---
+    function iniciarMonitorChamadas() {
+      if (!clinicaId) return;
+
+      const q = query(
+        collection(db, "atendimentos"),
+        where("clinicaId", "==", clinicaId)
+      );
+
+      // 1. Listener em tempo real (instantâneo quando o socket está ativo)
+      onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+        processarSnapshotChamadas(snapshot);
       }, (err) => {
-        console.error("Erro no listener do Firestore TV:", err);
-        document.getElementById('statusConexaoTV').textContent = "❌ Erro de permissão no Firestore (verifique as regras)";
-        document.getElementById('statusConexaoTV').className = "font-semibold text-red-400";
+        console.warn("Listener em tempo real oscilou, mantendo busca ativa:", err.message);
       });
+
+      // 2. Busca periódica a cada 2,5s (garante atualização mesmo se o proxy do Codespaces/TV fechar o WebSocket)
+      const buscarAgora = async () => {
+        try {
+          const snap = await getDocs(q);
+          processarSnapshotChamadas(snap);
+        } catch (err) {
+          console.error("Erro ao consultar chamadas:", err);
+          document.getElementById('statusConexaoTV').textContent = "❌ Erro de conexão com o banco";
+          document.getElementById('statusConexaoTV').className = "font-semibold text-red-400";
+        }
+      };
+
+      buscarAgora();
+      setInterval(buscarAgora, 2500);
     }
 
     carregarClinica();
